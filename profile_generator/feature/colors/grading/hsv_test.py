@@ -12,12 +12,12 @@ DEFAULT = {
 }
 
 
-class LchTest(TestCase):
+class HsvTest(TestCase):
     def test_generate_default(self) -> None:
         params = ProfileParams()
         params.parse({})
 
-        self.assertDictEqual(generate(params), DEFAULT)
+        self.assertDictEqual(generate(params, False), DEFAULT)
 
     def test_generate_hue(self) -> None:
         params = ProfileParams()
@@ -26,10 +26,8 @@ class LchTest(TestCase):
                 "colors": {
                     "grading": {
                         "hsv": {
-                            "hue": {
-                                "yellow": 2,
-                                "blue": -2,
-                            }
+                            "yellow": [6, 1, 1],
+                            "blue": [-6, 1, 1],
                         }
                     }
                 }
@@ -37,11 +35,16 @@ class LchTest(TestCase):
         )
 
         self.assertDictEqual(
-            generate(params),
+            generate(params, False),
             DEFAULT
             | {
                 "HSVEnabled": "true",
-                "HSVHCurve": "1;0.1219933;0.5083333;0.0000000;0.0000000;"
-                + "0.7019043;0.4916667;0.0000000;0.0000000;",
+                "HSVHCurve": "1;0.0000000;0.5000000;0.0000000;0.0000000;"
+                + "0.0833333;0.5000000;0.0000000;0.0000000;"
+                + "0.1666667;3.5000000;0.0000000;0.0000000;"
+                + "0.3333333;0.5000000;0.0000000;0.0000000;"
+                + "0.5000000;0.5000000;0.0000000;0.0000000;"
+                + "0.6666667;-2.5000000;0.0000000;0.0000000;"
+                + "0.8333333;0.5000000;0.0000000;0.0000000;",
             },
         )

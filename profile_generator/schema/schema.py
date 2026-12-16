@@ -1,5 +1,4 @@
 from abc import ABCMeta, abstractmethod
-from collections.abc import Mapping
 from typing import Any, NamedTuple, Optional
 
 
@@ -11,11 +10,6 @@ class Schema(metaclass=ABCMeta):
     @abstractmethod
     def validate(self, data: Any) -> Optional[SchemaError]:
         pass
-
-    def process(
-        self, data: Any  # pylint: disable=unused-argument
-    ) -> Mapping[str, str]:
-        return {}
 
 
 class SchemaField(NamedTuple):

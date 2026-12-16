@@ -2,15 +2,25 @@ from abc import ABC
 from enum import Enum, unique
 from typing import Any, Final, Generic, TypeVar, cast
 
+from profile_generator.model.color import constants
+from profile_generator.util.util import get_fields
+
 
 class ProfileParamParser(ABC):
     def parse(self, data: Any) -> None:
         if data is None:
             return
-
-        for name, value in self.__dict__.items():
+        for name, value in get_fields(self).items():
             parser = cast(ProfileParamParser, value)
             parser.parse(data.get(name))
+
+    @property
+    def is_set(self) -> bool:
+        for value in get_fields(self).values():
+            if cast(ProfileParamParser, value).is_set:
+                return True
+
+        return False
 
 
 E = TypeVar("E", bound=Enum)
@@ -21,9 +31,11 @@ class ProfileParamEnum(Enum):
     def parse(cls: type[E], data: Any) -> E | None:
         if data is None:
             return None
+
         for member in cls:
             if member.name.casefold() == data.casefold():
                 return member
+
         return None
 
 
@@ -34,12 +46,13 @@ class ProfileParamTuple(Generic[T], ProfileParamParser):
     def parse(self, data: Any) -> None:
         if data is None:
             return
-        for i, value in enumerate(self.__dict__.values()):
+
+        for i, value in enumerate(get_fields(self).values()):
             parser = cast(ProfileParamParser, value)
             parser.parse(data[i])
 
     def as_list(self) -> list[T]:
-        return [cast(Value, value).value for value in self.__dict__.values()]
+        return [cast(Value, value).value for value in get_fields(self).values()]
 
 
 V = TypeVar("V", str, int, float, bool, tuple, list, ProfileParamEnum)
@@ -69,11 +82,6 @@ class Value(Generic[V], ProfileParamParser):
         self._is_set = True
 
 
-class Camera(ProfileParamParser):
-    def __init__(self) -> None:
-        self.resolution_mp: Final = Value[float](16)
-
-
 class LchValue(ProfileParamTuple[float]):
     def __init__(self) -> None:
         self.luminance: Final = Value[float](0)
@@ -91,54 +99,42 @@ class ColorToningChannel(ProfileParamEnum):
 class ColorToning(ProfileParamParser):
     def __init__(self) -> None:
         self.channels = Value[ColorToningChannel](ColorToningChannel.TWO)
+        self.black = LchValue()
         self.shadow = LchValue()
         self.midtone = LchValue()
         self.highlight = LchValue()
+        self.white = LchValue()
 
 
-class Matte(ProfileParamParser):
+class HsvValue(ProfileParamTuple[float]):
     def __init__(self) -> None:
-        self.black: Final = Value[float](0)
-        self.white: Final = Value[float](100)
+        self.hue: Final = Value[float](0)
+        self.saturation: Final = Value[float](1)
+        self.value: Final = Value[float](1)
 
 
-class LchAdjustment(ProfileParamParser):  # pylint: disable=too-many-instance-attributes
+class Hsv(ProfileParamParser):  # pylint: disable=too-many-instance-attributes
     def __init__(self) -> None:
-        self.red = Value[float](0)
-        self.yellow = Value[float](0)
-        self.green = Value[float](0)
-        self.cyan = Value[float](0)
-        self.blue = Value[float](0)
-        self.magenta = Value[float](0)
-        self.skin_tone_protection = Value[float](0)
-
-
-class Hsv(ProfileParamParser):
-    def __init__(self) -> None:
-        self.hue: Final = LchAdjustment()
-        self.saturation: Final = LchAdjustment()
-        self.value: Final = LchAdjustment()
+        self.red = HsvValue()
+        self.orange = HsvValue()
+        self.yellow = HsvValue()
+        self.green = HsvValue()
+        self.cyan = HsvValue()
+        self.blue = HsvValue()
+        self.magenta = HsvValue()
 
 
 class Grading(ProfileParamParser):
     def __init__(self) -> None:
         self.toning: Final = ColorToning()
-        self.matte: Final = Matte()
         self.hsv: Final = Hsv()
-
-
-class WhiteBalance(ProfileParamParser):
-    def __init__(self) -> None:
-        self.temperature: Final = Value[int](6504)
-        self.tint: Final = Value[float](1)
+        self.matte: Final = Value[float](0)
 
 
 class Colors(ProfileParamParser):
     def __init__(self) -> None:
         self.vibrance: Final = Value[float](0)
-        self.color_chrome: Final = Value[float](0)
         self.grading: Grading = Grading()
-        self.white_balance: Final = WhiteBalance()
 
 
 class Grain(ProfileParamParser):
@@ -170,9 +166,9 @@ class OutputSharpening(ProfileParamParser):
     def __init__(self) -> None:
         self.radius: Final = Value[float](0.75)
         self.threshold: Final = Value[int](20)
-        self.amount: Final = Value[int](100)
-        self.damping: Final = Value[int](0)
-        self.iterations: Final = Value[int](30)
+        self.amount: Final = Value[int](0)
+        self.damping: Final = Value[int](5)
+        self.iterations: Final = Value[int](10)
 
 
 class Sharpening(ProfileParamParser):
@@ -213,8 +209,8 @@ class Raw(ProfileParamParser):
 
 class Sigmoid(ProfileParamParser):
     def __init__(self) -> None:
-        self.linear_grey18: Final = Value[float](0.1)
-        self.slope: Final = Value[float](1.6)
+        self.linear_grey18: Final = Value[float](constants.GREY18_LINEAR)
+        self.slope: Final = Value[float](1.0)
 
 
 class Curve(ProfileParamParser):
@@ -237,8 +233,10 @@ class Details(ProfileParamParser):
 
 class ProfileParams(ProfileParamParser):
     def __init__(self) -> None:
-        self.camera: Final = Camera()
         self.raw: Final = Raw()
         self.tone: Final = Tone()
         self.details: Final = Details()
         self.colors: Final = Colors()
+
+
+DEFAULT = ProfileParams()

@@ -1,31 +1,23 @@
 from unittest import TestCase
 
-from profile_generator.main.profile_params import Matte
-
 from .matte import get_matte_curve
 
 
 class MatteTest(TestCase):
-    def test_matte_default(self) -> None:
-        params = Matte()
-        params.parse({})
+    def test_get_matte_curve_default(self) -> None:
+        self.assertIsNone(get_matte_curve(0.0))
 
-        curve = get_matte_curve(params)
+    def test_get_matte_curve(self) -> None:
+        curve = get_matte_curve(2.0)
 
-        self.assertAlmostEqual(curve(0), 0)
-        self.assertAlmostEqual(curve(0.25), 0.25)
+        if curve is None:
+            self.fail("curve cannot be None")
+        self.assertAlmostEqual(curve(0), 0.0585786)
+        self.assertAlmostEqual(curve(0.1), 0.1)
         self.assertAlmostEqual(curve(0.5), 0.5)
-        self.assertAlmostEqual(curve(0.75), 0.75)
-        self.assertAlmostEqual(curve(1), 1)
+        self.assertAlmostEqual(curve(0.9), 0.8587606)
+        self.assertAlmostEqual(curve(1), 0.9414214)
 
-    def test_matte(self) -> None:
-        params = Matte()
-        params.parse({"black": 10, "white": 90})
-
-        curve = get_matte_curve(params)
-
-        self.assertAlmostEqual(curve(0), 0.1)
-        self.assertAlmostEqual(curve(0.1), 0.125)
-        self.assertAlmostEqual(curve(0.5), 0.5)
-        self.assertAlmostEqual(curve(0.9), 0.84375)
-        self.assertAlmostEqual(curve(1), 0.9)
+    def test_get_matte_curve_invalid(self) -> None:
+        self.assertRaises(ValueError, get_matte_curve, -1e9)
+        self.assertRaises(ValueError, get_matte_curve, 10.0 + 1e9)

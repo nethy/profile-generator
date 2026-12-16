@@ -2,8 +2,7 @@ import math
 from functools import cache
 
 from profile_generator.model import gamma, sigmoid
-from profile_generator.model.color import constants, lab
-from profile_generator.model.color.profile import SRGB
+from profile_generator.model.color import constants, lab, rgb
 from profile_generator.unit import Curve, Point
 
 
@@ -20,9 +19,10 @@ def get_lab_flat(linear_grey18: float) -> Curve:
 @cache
 def get_linear_flat(linear_grey18: float) -> Curve:
     mid = Point(linear_grey18, constants.GREY18_LINEAR)
-    shadow = gamma.log_at(mid)
-    highlight = gamma.power_at(mid)
-    return _interpolate(shadow, highlight, mid.x)
+    # shadow = gamma.log_at(mid)
+    # highlight = gamma.power_at(mid)
+    # return _interpolate(shadow, highlight, mid.x)
+    return gamma.reinhard_at(mid)
 
 
 def _interpolate(left: Curve, right: Curve, mid: float) -> Curve:
@@ -38,11 +38,14 @@ def _interpolate(left: Curve, right: Curve, mid: float) -> Curve:
 
 
 def _as_rgb(linear_curve: Curve) -> Curve:
-    return lambda x: SRGB.gamma(linear_curve(SRGB.inverse_gamma(x)))
+    return lambda x: rgb.from_linear_value(linear_curve(rgb.to_linear_value(x)))
 
 
 def _as_lab(linear_curve: Curve) -> Curve:
-    return lambda x: lab.from_xyz_lum(linear_curve(lab.to_xyz_lum(x * 100))) / 100
+    return (
+        lambda x: lab.from_xyz_luminance(linear_curve(lab.to_xyz_luminance(x * 100)))
+        / 100
+    )
 
 
 def get_rgb_contrast(gradient: float) -> Curve:
@@ -66,9 +69,13 @@ def get_linear_contrast(gradient: float) -> Curve:
 
 
 def get_rgb(linear_grey18: float, slope: float) -> Curve:
+    return _as_rgb(get_linear(linear_grey18, slope))
+
+
+def get_linear(linear_grey18: float, slope: float) -> Curve:
     flat = get_linear_flat(linear_grey18)
     contrast = get_linear_contrast(slope)
-    return _as_rgb(lambda x: contrast(flat(x)))
+    return lambda x: contrast(flat(x))
 
 
 def get_lab(linear_grey18: float, slope: float) -> Curve:

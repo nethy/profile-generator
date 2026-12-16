@@ -8,11 +8,14 @@ from .profile_generator import generate
 class ProfileGeneratorTest(TestCase):
     def test_generate_defaults(self) -> None:
         self.assertEqual(
-            generate(ProfileParams()),
+            generate(ProfileParams(), False),
             {
-                "WaveletEnabled": "true",
-                "WaveletContrast1": "14",
-                "WaveletContrast2": "14",
+                "WaveletEnabled": "false",
+                "WaveletContrast1": "0",
+                "WaveletContrast2": "0",
+                "WaveletContrast3": "0",
+                "WaveletContrast4": "0",
+                "WaveletContrast5": "0",
             },
         )
 
@@ -20,10 +23,13 @@ class ProfileGeneratorTest(TestCase):
         profile_params = ProfileParams()
         profile_params.parse({"tone": {"curve": {"sigmoid": {"slope": 1.4}}}})
         self.assertEqual(
-            generate(profile_params),
+            generate(profile_params, False),
             {
                 "WaveletEnabled": "true",
-                "WaveletContrast1": "10",
-                "WaveletContrast2": "10",
+                "WaveletContrast1": "14",
+                "WaveletContrast2": "29",
+                "WaveletContrast3": "29",
+                "WaveletContrast4": "29",
+                "WaveletContrast5": "14",
             },
         )

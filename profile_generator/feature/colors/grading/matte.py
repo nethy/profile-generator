@@ -29,55 +29,82 @@ aS^b = S/b
 S-s = S/b
 b = S/(S-s)
 
+===============================
 
+Cubic interpolation
+
+o: offset
+t: threshold, where the curve meet the linear tone
+
+The curve is defined in a isoscele triangle, so
+t = (1+sqrt(2)/2) * o
+
+maximum:
+t = 0.5
+o = 1/(2+sqrt(2)) ~0.2929
+
+f(x) = ax^3+bx^2+cx+d
+
+For shadows:
+f(0) = o
+f(t) = t
+f'(0) = 0
+f'(t) = 1
+
+d = o
+c = 0
+b = (2t-3o)/t^2
+a = (1-2bt)/t^2
+
+For highlights:
+f(0) = o
+f(t) = t
+f'(t) = 1
+f''(0) = 0
+
+d = o
+c = (1-3o)/2t
+b = 0
+a = (1-c)/3t^2
+
+t = 0.5
 """
 
 import math
 from collections.abc import Callable
 
-from profile_generator.main.profile_params import Matte
-from profile_generator.unit import Curve
+from profile_generator.unit import Curve, equals
+from profile_generator.util import validation
 
 SQRT_8 = math.sqrt(8)
 
+OFFSET_MAXIMUM = 1 / (2 + math.sqrt(2))
 
-def get_matte_curve(matte_param: Matte) -> Curve:
-    shadow_offset = matte_param.black.value / 100
-    highlight_offset = matte_param.white.value / 100
-    shadow_treshold = shadow_offset * 2
-    highlight_treshold = 0.6
 
-    shadow_curve = _get_shadow_curve(shadow_offset, shadow_treshold)
-    highlight_curve = _get_highlight_curve(highlight_offset, highlight_treshold)
+def get_matte_curve(strength: float) -> Curve | None:
+    normalized_strength = strength / 10.0
+    offset = 0.0 * (1.0 - normalized_strength) + OFFSET_MAXIMUM * normalized_strength
+    validation.is_in_closed_interval(offset, 0.0, OFFSET_MAXIMUM)
+    if equals(offset, 0.0):
+        return None
+
+    shadow_threshold = (1 + math.sqrt(2) / 2) * offset
+    highlight_threshold = 0.5  # [0.5, 1-offset)
+    shadow_fade = _get_fade(offset, shadow_threshold)
+    highlight_fade = _get_fade(offset, 1 - highlight_threshold)
 
     def _curve(x: float) -> float:
-        if x < shadow_treshold:
-            return shadow_curve(x)
-        elif x < highlight_treshold:
+        if x < shadow_threshold:
+            return shadow_fade(x)
+        elif x <= highlight_threshold:
             return x
         else:
-            return highlight_curve(x)
+            return 1 - highlight_fade(1 - x)
 
     return _curve
 
 
-def _get_shadow_curve(offset: float, boundary: float) -> Callable[[float], float]:
-    if math.isclose(offset, 0):
-        return lambda x: x
-
-    a = offset / math.pow(boundary, 2)
-    b = 1 - 2 * offset / boundary
-    c = offset
-
-    return lambda x: a * x * x + b * x + c
-
-
-def _get_highlight_curve(offset: float, boundary: float) -> Callable[[float], float]:
-    if math.isclose(offset, 1):
-        return lambda x: x
-
-    a = (offset - 1) / math.pow(boundary - 1, 2)
-    b = (boundary - a * math.pow(boundary, 2) + a - offset) / (boundary - 1)
-    c = offset - a - b
-
-    return lambda x: a * x * x + b * x + c
+def _get_fade(offset: float, threshold: float) -> Callable[[float], float]:
+    c = 1 - 3 * offset / (2 * threshold)
+    a = (1 - c) / (3 * math.pow(threshold, 2))
+    return lambda x: a * math.pow(x, 3) + c * x + offset

@@ -18,14 +18,25 @@ from profile_generator.feature.tone.contrast.sigmoid.contrast_sigmoid_test impor
     _GREY18,
     _SLOPE,
 )
-from profile_generator.model import bezier, gamma, linalg, sigmoid, spline, tone_curve
+from profile_generator.model import (
+    bezier,
+    color_chart,
+    gamma,
+    linalg,
+    sigmoid,
+    spline,
+    tone_curve,
+)
 from profile_generator.model.color import constants, ergb, lab, rgb, xyz
+from profile_generator.model.color.illuminant import D50_XYZ, D65_XYZ
 from profile_generator.model.color.profile import SRGB
+from profile_generator.model.color.profile.color_profile import ColorProfile
 from profile_generator.model.color.profile.prophoto import PROPHOTO
+from profile_generator.model.color.profile.rec2020 import REC2020, REC2020_XY
 from profile_generator.model.color_chart import ColorChartLab
 from profile_generator.model.view import raw_therapee
 from profile_generator.unit import Curve, Line, Point, Strength, curve
-from profile_generator.util import search
+from profile_generator.util import limit, search
 
 
 def normalize(point):
@@ -143,6 +154,74 @@ def display_fn(fn):
     plt.show()
 
 
+def std_trc_mode(rgb, trc):
+    return list(map(trc, rgb))
+
+
+_EPS = 1e-7
+
+
+def d65_to_d50(lin_rgb):
+    return linalg.multiply_matrix_vector(
+        REC2020.xyz_inverse_matrix, xyz.from_linear_rgb(lin_rgb, REC2020)
+    )
+
+
+def to_linear(g_rgb):
+    return rgb.to_linear(g_rgb, REC2020)
+    # return d65_to_d50(rgb.to_linear(g_rgb, REC2020))
+
+
+def d50_to_d65(lin_rgb):
+    d50_xyz = linalg.multiply_matrix_vector(REC2020.xyz_matrix, lin_rgb)
+    return xyz.to_linear_rgb(d50_xyz, REC2020)
+
+
+def to_encoded(lin_rgb):
+    return rgb.from_linear(lin_rgb, REC2020)
+    # return rgb.from_linear(d50_to_d65(lin_rgb), REC2020)
+
+
+def magnitude(chr):
+    return math.sqrt(sum((c * c for c in chr)))
+
+
+def analyze_hue_preserved_curve(rec2020_rgb, trc):
+    lin_rgb = to_linear(rec2020_rgb)
+    l_in = rgb.linear_luminance(lin_rgb, REC2020)
+    lin_chr = [c - l_in for c in lin_rgb]
+    std_rgb = list(map(trc, lin_rgb))
+    l_out = rgb.linear_luminance(std_rgb, REC2020)
+    std_chr = [c - l_out for c in std_rgb]
+    slope = abs(trc(l_in + _EPS) - trc(l_in - _EPS)) / (2.0 * _EPS)
+    k_y = l_out / l_in
+    # ratio = 0.5
+    # k = math.pow(k_y, 1 - ratio) * math.pow(slope, ratio)
+    k = magnitude(std_chr) / magnitude(lin_chr)
+    out_chr = [k * c for c in lin_chr]
+    out_rgb = [limit(l_out + c) for c in out_chr]
+    g_rgb = to_encoded(out_rgb)
+
+    mag_lin_chr = magnitude(lin_chr)
+    mag_std_chr = magnitude(std_chr)
+
+    print("l_in".ljust(7), l_in)
+    print("l_lut".ljust(7), trc(l_in))
+    print("l_out".ljust(7), l_out)
+    print("lin_chr", lin_chr)
+    print("std_chr", std_chr)
+    # print("k_y".ljust(7), k_y)
+    # print("slope".ljust(7), slope)
+    print("k".ljust(7), k)
+    print("out_chr", out_chr)
+    print("out_rgb", out_rgb)
+    print("g_rgb".ljust(7), g_rgb)
+    print("std_rgb".ljust(7), to_encoded(list(map(trc, lin_rgb))))
+
+    print(mag_lin_chr)
+    print(mag_std_chr)
+
+
 if __name__ == "__main__":
     # grey = SRGB.gamma(SRGB.inverse_gamma(87.975 / 255) / 2) * 255
     # print_points(contrast_sigmoid.get_tone_curve(106.845 / 255, 1.85))
@@ -169,7 +248,10 @@ if __name__ == "__main__":
     grey18_d7000 = 0.096
     grey18_g80 = 0.082
     grey18_g9 = 0.05
-    slope = 1.7
+    slope = 1.6
 
-    print(rgb.luminance(rgb.normalize([170, 123, 28]), SRGB))
-    print(rgb.luminance(rgb.normalize([170, 135, 43]), SRGB))
+    trc = tone_curve.get_linear(grey18_g80, slope)
+
+    rec2020_yellow = [0.5686, 0.5255, 0.2353]
+    rec2020_foliage = [0.2392, 0.2667, 0.1608]
+    analyze_hue_preserved_curve(rec2020_yellow, trc)

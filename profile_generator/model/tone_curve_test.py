@@ -14,9 +14,9 @@ class TestToneCurve(TestCase):
 
         self.assertAlmostEqual(curve(0), 0)
         self.assertAlmostEqual(curve(1), 1)
-        self.assertAlmostEqual(curve(SRGB.gamma(_GREY_18)), constants.GREY18_SRGB)
-        self.assertAlmostEqual(curve(0.2), 0.2851172)
-        self.assertAlmostEqual(curve(0.8), 0.8548618)
+        self.assertAlmostEqual(curve(SRGB.gamma(_GREY_18)), 0.4416899)
+        self.assertAlmostEqual(curve(0.2), 0.2682789)
+        self.assertAlmostEqual(curve(0.8), 0.8538593)
 
     def test_srgb_contrast(self) -> None:
         curve = get_rgb_contrast(2)
