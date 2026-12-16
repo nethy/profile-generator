@@ -106,22 +106,22 @@ class ColorToning(ProfileParamParser):
         self.white = LchValue()
 
 
-class LchAdjustment(ProfileParamParser):  # pylint: disable=too-many-instance-attributes
+class HsvValue(ProfileParamTuple[float]):
     def __init__(self) -> None:
-        self.red = Value[float](0)
-        self.yellow = Value[float](0)
-        self.green = Value[float](0)
-        self.cyan = Value[float](0)
-        self.blue = Value[float](0)
-        self.magenta = Value[float](0)
-        self.skin_tone_protection = Value[float](0)
+        self.hue: Final = Value[float](0)
+        self.saturation: Final = Value[float](1)
+        self.value: Final = Value[float](1)
 
 
-class Hsv(ProfileParamParser):
+class Hsv(ProfileParamParser):  # pylint: disable=too-many-instance-attributes
     def __init__(self) -> None:
-        self.hue: Final = LchAdjustment()
-        self.saturation: Final = LchAdjustment()
-        self.value: Final = LchAdjustment()
+        self.red = HsvValue()
+        self.orange = HsvValue()
+        self.yellow = HsvValue()
+        self.green = HsvValue()
+        self.cyan = HsvValue()
+        self.blue = HsvValue()
+        self.magenta = HsvValue()
 
 
 class Grading(ProfileParamParser):

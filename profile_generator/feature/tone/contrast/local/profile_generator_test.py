@@ -13,6 +13,9 @@ class ProfileGeneratorTest(TestCase):
                 "WaveletEnabled": "false",
                 "WaveletContrast1": "0",
                 "WaveletContrast2": "0",
+                "WaveletContrast3": "0",
+                "WaveletContrast4": "0",
+                "WaveletContrast5": "0",
             },
         )
 
@@ -23,7 +26,10 @@ class ProfileGeneratorTest(TestCase):
             generate(profile_params, False),
             {
                 "WaveletEnabled": "true",
-                "WaveletContrast1": "10",
-                "WaveletContrast2": "10",
+                "WaveletContrast1": "14",
+                "WaveletContrast2": "29",
+                "WaveletContrast3": "29",
+                "WaveletContrast4": "29",
+                "WaveletContrast5": "14",
             },
         )

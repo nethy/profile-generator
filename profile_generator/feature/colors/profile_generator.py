@@ -15,7 +15,6 @@ from functools import cache
 from typing import Final
 
 from profile_generator.main.profile_params import ProfileParams
-from profile_generator.model import gamma
 from profile_generator.model.view import raw_therapee
 from profile_generator.unit import Curve, curve
 
@@ -30,7 +29,6 @@ def generate(profile_params: ProfileParams, exclude_default: bool) -> Mapping[st
 
 
 _MAX_VIBRANCE: Final = 10
-_WEIGHT_TRESHOLD = 0.5
 
 
 def _get_vibrance(
@@ -41,8 +39,8 @@ def _get_vibrance(
         return {}
 
     gain = vibrance_params.value
-    vibrance = 1.0 + gain / _MAX_VIBRANCE
-    cc_curve = _get_cc_curve(vibrance)
+    vibrance = 1 + gain / _MAX_VIBRANCE
+    cc_curve = _get_reinhard_curve(vibrance)
     cc_points = (
         raw_therapee.present_curve(
             raw_therapee.CurveType.FLEXIBLE, curve.as_points(cc_curve)
@@ -57,17 +55,13 @@ def _get_vibrance(
 
 
 @cache
-def _get_cc_curve(vibrance: float) -> Curve:
-    cc_base_curve = gamma.exp(vibrance)
+def _get_reinhard_curve(vibrance: float) -> Curve:
+    def leinard(x: float) -> float:
+        return (
+            vibrance
+            * x
+            / (1 + vibrance * x)
+            * (1 + vibrance * x / math.pow(vibrance, 2))
+        )
 
-    def weight(x: float) -> float:
-        if x < _WEIGHT_TRESHOLD:
-            return 0.5 * math.pow(1 - x / _WEIGHT_TRESHOLD, 2)
-        else:
-            return 0
-
-    def cc_curve(x: float) -> float:
-        w = weight(x)
-        return w * x + (1 - w) * cc_base_curve(x)
-
-    return cc_curve
+    return leinard

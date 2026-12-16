@@ -21,31 +21,24 @@ _TONING_SCHEMA = object_of(
     }
 )
 
-
-_LCH_ADJUSTMENT_SCHEMA = object_of(
-    {
-        "magenta": range_of(-10, 10),
-        "orange": range_of(-10, 10),
-        "yellow": range_of(-10, 10),
-        "green": range_of(-10, 10),
-        "aqua": range_of(-10, 10),
-        "teal": range_of(-10, 10),
-        "blue": range_of(-10, 10),
-        "purple": range_of(-10, 10),
-        "skin_tone_protection": range_of(0, 100),
-    }
+_HSV_VALUE_SCHEMA = tuple_of(
+    range_of(-30.0, 30.0),
+    range_of(0.0, 2.0),
+    range_of(0.5, 1.5),
 )
 
-
-_LCH_SCHEMA = object_of(
+_HSV_SCHEMA = object_of(
     {
-        "luminance": _LCH_ADJUSTMENT_SCHEMA,
-        "chroma": _LCH_ADJUSTMENT_SCHEMA,
-        "hue": _LCH_ADJUSTMENT_SCHEMA,
+        "red": _HSV_VALUE_SCHEMA,
+        "orange": _HSV_VALUE_SCHEMA,
+        "yellow": _HSV_VALUE_SCHEMA,
+        "green": _HSV_VALUE_SCHEMA,
+        "cyan": _HSV_VALUE_SCHEMA,
+        "blue": _HSV_VALUE_SCHEMA,
+        "magenta": _HSV_VALUE_SCHEMA,
     }
 )
-
 
 SCHEMA = object_of(
-    {"toning": _TONING_SCHEMA, "lch": _LCH_SCHEMA, "matte": range_of(0.0, 10.0)}
+    {"toning": _TONING_SCHEMA, "hsv": _HSV_SCHEMA, "matte": range_of(0.0, 10.0)}
 )

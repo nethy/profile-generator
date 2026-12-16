@@ -194,3 +194,11 @@ def exp_coefficient(gradient: float) -> float:
     if equals(gradient, 1):
         return 0
     return search.jump_search(1e-13, 20, lambda c: exp_derivative(c)(0), gradient)
+
+
+def reinhard_at(point: Point) -> Curve:
+    return reinhard(point.gradient)
+
+
+def reinhard(coefficient: float) -> Curve:
+    return lambda x: (coefficient * x + math.pow(x, 2)) / (1 + coefficient * x)
